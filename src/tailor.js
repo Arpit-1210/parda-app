@@ -21,7 +21,7 @@ const stitch = () => r2(stitchUnit() * (S.qty > 0 ? S.qty : 1));
 const grand = () => r2(stitch() + fabricTotal());
 
 function pickScreen() {
-  app.innerHTML = `<header class="top"><div><h1>🪟 Parda Costing</h1><small>Who are you?</small></div></header>
+  app.innerHTML = `<header class="top"><div><h1>🪟 Parda Costing</h1><small>Who are you?</small></div><button class="btn ghost sm" id="bk">Login page</button></header>
   <div class="card"><h2>Select your name</h2>
   ${S.tailors.length ? `<div class="names">${S.tailors.map(t => `<button data-id="${t.id}">${esc(t.name)}</button>`).join('')}</div>` : '<div class="empty">No tailors added yet. Add your name below.</div>'}</div>
   <div class="card"><h2>Name not here?</h2><div class="row"><input id="newt" placeholder="Type your name" /><div class="fix"><button class="btn" id="addt">+ Add me</button></div></div><div class="hint" id="newth"></div></div>`;
@@ -34,6 +34,7 @@ function pickScreen() {
     if (error) return toast('Could not add: ' + error.message, true);
     S.tailors.push(data); S.tailor = data; store.set('parda_tailor', data.id); newBill();
   };
+  document.getElementById('bk').onclick = () => S.onLogout && S.onLogout();
   app.querySelectorAll('.names button').forEach(b => b.onclick = () => { S.tailor = S.tailors.find(t => t.id === b.dataset.id); store.set('parda_tailor', S.tailor.id); newBill(); });
 }
 
@@ -158,9 +159,10 @@ async function savedScreen() {
     + `<div class="tot big"><span>Today</span><span>${inr(data.reduce((s, x) => s + Number(x.total), 0))}</span></div>` : '<div class="empty">—</div>';
 }
 
-(async () => {
+export async function startTailor(onLogout) {
+  S.onLogout = onLogout;
   if (!(await load())) return;
   const last = store.get('parda_tailor');
-  const t = S.tailors.find(x => x.id === last);
-  if (t) { S.tailor = t; newBill(); } else pickScreen();
-})();
+  const x = S.tailors.find(y => y.id === last);
+  if (x) { S.tailor = x; newBill(); } else pickScreen();
+}

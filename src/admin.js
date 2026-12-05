@@ -1,24 +1,10 @@
 import './parda.css';
 import { supabase, esc, inr, num, r2, toast, dayStr, dayStart, dayEnd, fmtTime, fetchAll } from './common.js';
 
-const ADMIN = 'admin@gfpl.com';
 const app = document.getElementById('app');
 let tab = 'bills';
 const D = { tailors: [], rates: [], fabrics: [] };
-
-function loginScreen(msg = '') {
-  app.innerHTML = `<header class="top"><div><h1>🪟 Parda Admin</h1><small>Sign in</small></div></header>
-  <div class="card"><label>Email</label><input id="em" type="email" autocomplete="username" value="${ADMIN}" />
-  <label>Password</label><input id="pw" type="password" autocomplete="current-password" />
-  <div class="hint bad">${esc(msg)}</div><button class="btn big" id="go" style="margin-top:12px">Sign in</button></div>`;
-  const go = async () => {
-    const { error } = await supabase.auth.signInWithPassword({ email: document.getElementById('em').value.trim(), password: document.getElementById('pw').value });
-    if (error) return loginScreen(error.message);
-    start();
-  };
-  document.getElementById('go').onclick = go;
-  document.getElementById('pw').onkeydown = e => { if (e.key === 'Enter') go(); };
-}
+let onLogout = () => {};
 
 async function loadMasters() {
   const [t, r, f] = await Promise.all([
@@ -32,7 +18,7 @@ async function loadMasters() {
 function shell() {
   app.innerHTML = `<header class="top"><div><h1>🪟 Parda Admin</h1><small>Rates, fabrics, tailors &amp; bills</small></div><button class="btn ghost sm" id="out">Log out</button></header>
   <div class="tabs">${[['bills', 'Bills'], ['fabrics', 'Fabrics'], ['rates', 'Stitching rates'], ['tailors', 'Tailors']].map(([k, n]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}">${n}</button>`).join('')}</div><div id="pane"></div>`;
-  document.getElementById('out').onclick = async () => { await supabase.auth.signOut({ scope: 'local' }); loginScreen(); };
+  document.getElementById('out').onclick = async () => { await supabase.auth.signOut({ scope: 'local' }); onLogout(); };
   app.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { tab = b.dataset.t; shell(); });
   ({ bills, fabrics, rates, tailors })[tab](document.getElementById('pane'));
 }
@@ -120,11 +106,7 @@ const fabrics = el => master(el, { table: 'parda_fabrics', list: 'fabrics', titl
 const rates = el => master(el, { table: 'parda_rates', list: 'rates', title: 'stitching rate', hasRate: true, rateLabel: '₹ stitching', bulk: true });
 const tailors = el => master(el, { table: 'parda_tailors', list: 'tailors', title: 'tailor', hasRate: false });
 
-async function start() {
-  const { data } = await supabase.auth.getSession();
-  const email = data?.session?.user?.email;
-  if (!email) return loginScreen();
-  if (email !== ADMIN) { await supabase.auth.signOut({ scope: 'local' }); return loginScreen('Only the admin login can open this page'); }
+export async function startAdmin(logout) {
+  onLogout = logout;
   await loadMasters(); shell();
 }
-start();
