@@ -55,9 +55,9 @@ async function bills(el) {
     res.innerHTML = `<div class="card"><h2>Summary</h2><table><tr><th>Tailor</th><th class="r">Bills</th><th class="r">Total</th></tr>
       ${Object.entries(by).map(([n, v]) => `<tr><td>${esc(n)}</td><td class="r">${v.n}</td><td class="r">${inr(v.t)}</td></tr>`).join('') || '<tr><td colspan="3" class="empty">No bills</td></tr>'}
       <tr><td><b>All</b></td><td class="r"><b>${rows.length}</b></td><td class="r"><b>${inr(sum)}</b></td></tr></table></div>
-      ${rows.map(r => `<div class="card"><details><summary><div style="display:flex;justify-content:space-between;gap:8px"><div><b>${esc(r.customer || 'Parda bill')}</b><div class="hint">${fmtTime(r.created_at)} · ${esc(r.tailor_name)} · <span class="pill">${esc(r.rate_name)}</span></div></div><b>${inr(r.total)}</b></div></summary>
+      ${rows.map(r => `<div class="card"><details><summary><div style="display:flex;justify-content:space-between;gap:8px"><div><b>${esc(r.customer || 'Parda bill')}</b><div class="hint">${fmtTime(r.created_at)} · ${esc(r.tailor_name)} · <span class="pill">${esc(r.rate_name)}${r.qty > 1 ? ' × ' + r.qty : ''}</span></div></div><b>${inr(r.total)}</b></div></summary>
         <div style="margin-top:8px">${(r.parda_job_items || []).map(i => `<div class="line"><div class="n"><b>${esc(i.fabric_name)}</b><small>${i.qty} m × ${inr(i.rate)}</small></div><div class="amt">${inr(i.amount)}</div></div>`).join('')}
-        <div class="tot"><span>Fabrics</span><b>${inr(r.fabric_total)}</b></div><div class="tot"><span>Stitching</span><b>${inr(r.stitch_rate)}</b></div>
+        <div class="tot"><span>Fabrics</span><b>${inr(r.fabric_total)}</b></div><div class="tot"><span>Stitching${r.qty > 1 ? ` (${inr(r.stitch_rate)} × ${r.qty})` : ''}</span><b>${inr(r.stitch_rate * r.qty)}</b></div>
         <button class="btn danger sm" data-del="${r.id}">Delete bill</button></div></details></div>`).join('')}`;
     res.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
       if (!confirm('Delete this bill?')) return;
@@ -67,8 +67,8 @@ async function bills(el) {
   document.getElementById('bgo').onclick = run; run();
   document.getElementById('bcsv').onclick = () => {
     const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-    const lines = [['Date', 'Tailor', 'Customer', 'Stitching rate', 'Stitching', 'Fabrics', 'Total', 'Fabric details'].map(q).join(',')];
-    rows.forEach(r => lines.push([new Date(r.created_at).toLocaleString('en-IN'), r.tailor_name, r.customer, r.rate_name, r.stitch_rate, r.fabric_total, r.total, (r.parda_job_items || []).map(i => `${i.fabric_name} ${i.qty}m x ${i.rate}`).join('; ')].map(q).join(',')));
+    const lines = [['Date', 'Tailor', 'Customer', 'Stitching rate', 'Quantity', 'Stitching', 'Fabrics', 'Total', 'Fabric details'].map(q).join(',')];
+    rows.forEach(r => lines.push([new Date(r.created_at).toLocaleString('en-IN'), r.tailor_name, r.customer, r.rate_name, r.qty, r.stitch_rate * r.qty, r.fabric_total, r.total, (r.parda_job_items || []).map(i => `${i.fabric_name} ${i.qty}m x ${i.rate}`).join('; ')].map(q).join(',')));
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' })); a.download = `parda_bills_${dayStr()}.csv`; a.click();
   };
 }

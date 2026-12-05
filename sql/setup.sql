@@ -29,6 +29,7 @@ create table if not exists parda_jobs (
   stitch_rate numeric(12,2) not null default 0,
   fabric_total numeric(12,2) not null default 0,
   total numeric(12,2) not null default 0,
+  qty numeric(12,2) not null default 1,           -- number of pardas; stitching = stitch_rate x qty
   created_at timestamptz not null default now()
 );
 create table if not exists parda_job_items (
@@ -55,7 +56,13 @@ do $$ declare t text; begin
   create policy "parda_jobs tailor add" on parda_jobs for insert to anon, authenticated with check (true);
   drop policy if exists "parda_job_items tailor add" on parda_job_items;
   create policy "parda_job_items tailor add" on parda_job_items for insert to anon, authenticated with check (true);
+  drop policy if exists "parda_fabrics tailor add" on parda_fabrics;
+  create policy "parda_fabrics tailor add" on parda_fabrics for insert to anon, authenticated with check (true);
+  drop policy if exists "parda_tailors tailor add" on parda_tailors;
+  create policy "parda_tailors tailor add" on parda_tailors for insert to anon, authenticated with check (true);
 end $$;
 grant select on parda_tailors, parda_rates, parda_fabrics, parda_jobs, parda_job_items to anon, authenticated;
-grant insert on parda_jobs, parda_job_items to anon, authenticated;
+grant insert on parda_jobs, parda_job_items, parda_fabrics, parda_tailors to anon, authenticated;
 grant insert, update, delete on parda_tailors, parda_rates, parda_fabrics, parda_jobs, parda_job_items to authenticated;
+
+alter table parda_jobs add column if not exists qty numeric(12,2) not null default 1;
